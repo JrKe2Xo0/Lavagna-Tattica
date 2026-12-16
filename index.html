@@ -82,7 +82,7 @@ main{max-width:1240px;margin:auto;padding:16px}
 .lst li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
 </style>
 <section id="v-home" hidden>
-  <div class="hero"><img id="hcov" alt="Foto dell'allenatore"><div class="in"><span id="hlogo2" class="lg"></span><div><h2 id="hname">Kekko</h2><p id="hsub">Allenatore</p></div></div></div>
+  <div class="hero"><img id="hcov" alt="Foto dell'allenatore"><div class="in"><span id="hlogo2" class="lg"></span><div><h2 id="hname">Marco Fogliano</h2><p id="hsub">Allenatore</p></div></div></div>
   <div class="hgrid">
     <div class="hc"><h3>Tattica attiva <a href="#tattica">Apri</a></h3><div class="tw" id="htac"></div></div>
     <div class="hc"><h3>La rosa <a href="#rosa">Apri</a></h3><div class="kp" id="hkp"></div><div id="hweak" class="small"></div></div>
@@ -664,7 +664,7 @@ try{IMG=JSON.parse(localStorage.getItem(IKEY))}catch(e){}
 if(!IMG||typeof IMG!=='object')IMG={at:0};
 let imgRef=null;
 const img=k=>IMG[k]||DEF[k]||'';
-const PR=()=>S.prof||(S.prof={name:'Kekko',club:'Napoli'});
+const PR=()=>{if(!S.prof)S.prof={name:'Marco Fogliano',club:'Napoli'};if(S.prof.name==='Kekko')S.prof.name='Marco Fogliano';return S.prof};
 function shield(){const c=(PR().club||'?').trim()[0]||'?';return`<svg viewBox="0 0 40 46" width="100%" height="100%" aria-hidden="true"><path d="M20 2l17 6v14c0 11-7.5 18.5-17 22C10.5 40.5 3 33 3 22V8z" fill="#12261c" stroke="#ffd23f" stroke-width="2"/><text x="20" y="29" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="18" fill="#ffd23f">${esc(c.toUpperCase())}</text></svg>`}
 const logoHTML=()=>IMG.logo?`<img src="${IMG.logo}" alt="Logo ${esc(PR().club)}">`:shield();
 function paintIdentity(){
