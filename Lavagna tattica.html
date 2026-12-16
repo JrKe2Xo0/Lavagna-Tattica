@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lavagna tattica FM</title>
+<meta name="claude:search" content="Lavagna tattica per Football Manager con la rosa del Napoli: rosa ordinata per ruolo con i ruoli di ogni giocatore, più tattiche salvate con modulo, istruzioni e frecce dei movimenti, giocatori trascinabili sul campo. Una schermata confronta più campi affiancati e classifica tutti i moduli in base alla rosa. Stile campo verde scuro, simile a una tactics board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1a13;--panel:#12261c;--line:#24402f;--ink:#eef5ef;--mute:#9db5a5;--acc:#ffd23f;--ok:#3ddc84;--mid:#ffb02e;--bad:#ff5d5d;--gk:#ffd23f;--d:#5aa9ff;--m:#3ddc84;--a:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.pri{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+.small{font-size:13px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;font:600 12px/1 Barlow,sans-serif;padding:4px 6px;border-radius:6px;background:#ffffff14;border-left:3px solid var(--c,#888)}
+.chip.main{background:#ffffff2a}
+select,input,textarea{font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+select{min-height:44px;padding:0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{max-width:1240px;margin:auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hd h1{font-size:30px;flex:1;white-space:nowrap}
+#sv{order:3}@media(min-width:601px){#sv{order:0}}
+@media(max-width:600px){.hd h1{flex:1 1 100%;font-size:26px}.hd{gap:6px}}
+.hd h1 span{color:var(--acc)}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav a{min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:600;border:1px solid var(--line);flex:none}
+nav a.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+main{max-width:1240px;margin:auto;padding:16px}
+</style>
+<header><div class="hd"><h1>Lavagna <span>tattica</span></h1><span id="sv" class="small" style="flex:none"></span><nav><a href="#rosa" id="t-rosa">Rosa</a><a href="#tattica" id="t-tattica">Tattica</a><a href="#confronta" id="t-confronta">Confronta</a></nav></div></header>
+
+<main>
+<style>
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input{flex:1 1 200px;min-height:44px;padding:0 12px}
+.cov{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:0 0 16px}
+.cov div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;border-top:3px solid var(--k)}
+.cov b{display:block;font:700 22px/1 "Barlow Condensed",sans-serif}
+.cov span{font-size:13px;color:var(--mute)}
+.grp{font-size:22px;margin:18px 0 8px;color:var(--acc)}
+.plist{display:grid;gap:6px}
+.prow{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-align:left;width:100%}
+.prow .n{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--acc);text-align:center}
+.prow b{font-weight:600}
+.prow.out{opacity:.6}
+.roles{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.stars{color:var(--acc);font-size:14px;letter-spacing:1px}
+.tagout{font-size:12px;color:var(--bad);font-weight:600}
+@media(max-width:600px){.cov{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section id="v-rosa" hidden>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Cerca giocatore o ruolo (es. DC)" aria-label="Cerca">
+    <button class="btn pri" id="add">+ Giocatore</button>
+    <button class="btn" id="imp">Importa da FM</button>
+    <button class="btn" id="bk">Backup</button>
+  </div>
+  <h3 style="font-size:22px;margin-bottom:6px">Copertura dei ruoli</h3>
+  <p class="small" style="margin:0 0 8px">Quanti giocatori disponibili sanno fare ogni ruolo. Rosso: nessuno. Arancio: uno solo.</p>
+  <div class="cov" id="cov"></div>
+  <p id="sample" class="small"></p>
+  <div id="plist"></div>
+</section>
+
+<style>
+.tbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.tbar button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.tbar button.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+.tac{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+.side{display:grid;gap:16px}
+.side h2{font-size:22px;margin-bottom:8px}
+.fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fl button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.fl button.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+.ti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ti label{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.ti textarea{grid-column:1/-1;padding:8px 10px;min-height:64px}
+.tp{display:grid;gap:5px;max-height:70vh;overflow:auto}
+.tp h3{font-size:16px;color:var(--acc);margin:6px 0 0}
+.tp button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);text-align:left;min-height:44px}
+.tp button .n{font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+.tp button.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.tp button.in{opacity:.5}
+.tp .tag{font-size:12px;color:var(--acc)}
+.pw{position:sticky;top:76px}
+.ph{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.ph h2{font-size:28px}
+.ph h2 small{font-size:18px;color:var(--mute)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tools .btn{min-height:40px;font-size:15px}
+.tools .btn.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+.pitch{position:relative;aspect-ratio:68/100;width:100%;max-width:560px;margin:auto;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(180deg,#1f7a45 0 10%,#1b6e3e 10% 20%);border:3px solid #ffffff30;user-select:none;-webkit-user-select:none}
+.pitch>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pitch .arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pitch.draw{cursor:crosshair;touch-action:none}
+.pitch.draw .slot{pointer-events:none}
+.slot{position:absolute;transform:translate(-50%,-50%);width:78px;display:grid;justify-items:center;gap:2px;background:none;border:0;padding:0;touch-action:none;cursor:grab}
+.slot.drag{cursor:grabbing;z-index:3}
+.dot{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 "Barlow Condensed",sans-serif;background:#0b1a13cc;border:3px dashed #ffffffaa;color:#fff;box-shadow:0 2px 6px #0006}
+.slot.f .dot{border-style:solid;background:var(--k);color:#0b1a13}
+.slot.ok{--k:var(--ok)}.slot.mid{--k:var(--mid)}.slot.bad{--k:var(--bad)}.slot.x .dot{background:#777;text-decoration:line-through}
+.nm{font:600 12px/1.15 Barlow,sans-serif;background:#000b;color:#fff;padding:2px 6px;border-radius:5px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.hint .dot{box-shadow:0 0 0 4px var(--acc)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:10px auto 0;max-width:560px}
+.sum div{flex:1 1 90px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.sum b{display:block;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.bench{max-width:560px;margin:12px auto 0}
+.bench h3{font-size:18px;margin-bottom:6px}
+.bench p{margin:0;font-size:14px;color:var(--mute)}
+.key{display:flex;gap:10px;flex-wrap:wrap;margin:8px auto 0;max-width:560px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+@media(max-width:820px){.tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tools .btn{flex:none}.tac{grid-template-columns:minmax(0,1fr)}.pw{position:static;order:-1}.fl{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;padding-bottom:4px}.fl button{padding:0 14px}.tp{max-height:none}.slot{width:62px}.dot{width:38px;height:38px;font-size:13px}.nm{font-size:11px;max-width:64px;padding:1px 4px}}
+</style>
+<section id="v-tattica" hidden>
+  <div class="tbar" id="tbar"></div>
+  <div class="tac">
+    <div class="side">
+      <div><h2>Modulo</h2><div class="fl" id="fl"></div></div>
+      <div><h2>Istruzioni di squadra</h2><div class="ti" id="ti"></div></div>
+      <div><h2>Giocatori</h2><p class="small" style="margin:0 0 6px">Tocca un giocatore e poi una posizione, oppure tocca direttamente la posizione. Su PC puoi anche trascinare il nome sul campo.</p><div class="tp" id="tp"></div></div>
+    </div>
+    <div class="pw">
+      <div class="ph"><h2 id="tname"></h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="ren">Rinomina</button><button class="btn" id="dup">Duplica</button><button class="btn" id="del">Elimina</button></div></div>
+      <div class="tools">
+        <button class="btn on" id="m-move">Sposta giocatori</button>
+        <button class="btn" id="m-draw">Disegna frecce</button>
+        <button class="btn" id="auto">Schiera in automatico</button>
+        <button class="btn" id="undoA">Togli ultima freccia</button>
+        <button class="btn" id="resetP">Posizioni del modulo</button>
+        <button class="btn" id="clr">Svuota</button>
+        <button class="btn" id="copy">Copia formazione</button>
+      </div>
+      <div class="pitch" id="pitch">
+        <svg viewBox="0 0 68 100" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="#ffffff70" stroke-width=".4"><rect x="2" y="2" width="64" height="96"/><line x1="2" y1="50" x2="66" y2="50"/><circle cx="34" cy="50" r="7"/><rect x="16" y="2" width="36" height="15"/><rect x="25" y="2" width="18" height="5"/><rect x="16" y="83" width="36" height="15"/><rect x="25" y="93" width="18" height="5"/></svg>
+        <svg class="arr" id="arr" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div id="slots"></div>
+      </div>
+      <div class="key small"><span><i style="background:var(--ok)"></i>Nel suo ruolo</span><span><i style="background:var(--mid)"></i>Ruolo vicino</span><span><i style="background:var(--bad)"></i>Fuori ruolo</span><span>Trascina una pallina: il ruolo cambia in base alla zona.</span></div>
+      <div class="sum" id="sum"></div>
+      <div class="bench" id="bench"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#v-confronta h2{font-size:28px;margin-bottom:6px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:12px}
+@media(min-width:700px){.cgrid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start}
+.card h3{font-size:20px}
+.card h3 small{color:var(--mute);font-size:15px}
+.mini{container-type:inline-size;position:relative;aspect-ratio:68/100;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(180deg,#1f7a45 0 10%,#1b6e3e 10% 20%);border:2px solid #ffffff30}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.ms{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;width:56px}
+.ms i{width:22px;height:22px;border-radius:50%;background:var(--k,#0b1a13cc);border:2px solid #fff9;display:grid;place-items:center;font:700 12px/1 "Barlow Condensed",sans-serif;font-style:normal;color:#0b1a13}
+.ms.e i{background:#0b1a13cc;color:#fff;border-style:dashed}
+.ms span{font:600 11px/1.1 Barlow,sans-serif;background:#000b;color:#fff;padding:1px 3px;border-radius:4px;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:210px){.ms span{display:none}}
+.ok{--k:var(--ok)}.mid{--k:var(--mid)}.bad{--k:var(--bad)}
+.st{display:grid;gap:3px;font-size:14px}
+.st div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.st span{color:var(--mute)}
+.bar2{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--acc)}
+.diff{font-size:13px;color:var(--mute)}
+.diff b{color:var(--ink);font-weight:600}
+.pickc{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.pickc button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.pickc button.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
+.rank{counter-reset:r}
+</style>
+<section id="v-confronta" hidden>
+  <h2>Confronta le tue tattiche</h2>
+  <p class="small" style="margin:0 0 8px">Scegli fino a 4 tattiche da mettere una accanto all'altra. Tocca un campo per aprire quella tattica.</p>
+  <div class="pickc" id="pickc"></div>
+  <div class="cgrid" id="cmp"></div>
+  <h2 style="margin-top:28px">Tutti i moduli con la tua rosa</h2>
+  <p class="small" style="margin:0 0 8px">Ogni modulo schierato in automatico con i giocatori disponibili e ordinato per quanto si adatta alla rosa. Conta ruoli naturali e valutazioni in stelle.</p>
+  <div class="cgrid" id="rank"></div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sh{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:min(560px,100%);max-height:88vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sh{border-radius:16px}}
+.sh h2{font-size:26px;margin-bottom:12px}
+.sh input[type=text],.sh input:not([type]),.sh textarea{width:100%;padding:10px 12px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.row2 label{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.row2 input{padding:10px 12px;width:100%}
+.rg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.rg button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.rg button.on{background:var(--c);color:#0b1a13;border-color:var(--c)}
+.rg button.pm{box-shadow:0 0 0 3px #fff inset}
+.sr{display:flex;gap:4px;margin-top:10px}
+.sr button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:20px;color:var(--mute)}
+.sr button.on{color:var(--acc)}
+.tg{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}
+.tg input{width:22px;height:22px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.btn.del{color:var(--bad);margin-right:auto}
+.pk{display:grid;gap:5px}
+.pk button{display:grid;grid-template-columns:12px 28px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:48px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:left}
+.pk .lv{width:12px;height:12px;border-radius:50%}
+.pk .n{font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+.msg{margin-top:10px;font-size:14px}
+ol.how{padding-left:20px;margin:0 0 12px;font-size:15px}
+</style>
+<div class="ov" id="ov" hidden><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const ROLES=['GK','DL','DC','DR','WBL','WBR','DM','ML','MC','MR','AML','AMC','AMR','ST'];
+const IT={GK:'Portiere',DL:'Terzino sinistro',DC:'Difensore centrale',DR:'Terzino destro',WBL:'Esterno sinistro',WBR:'Esterno destro',DM:'Mediano',ML:'Centrocampista sinistro',MC:'Centrocampista centrale',MR:'Centrocampista destro',AML:'Ala sinistra',AMC:'Trequartista',AMR:'Ala destra',ST:'Attaccante'};
+const COL=r=>r==='GK'?'var(--gk)':/^(D[LCR]|WB)/.test(r)?'var(--d)':/^(DM|M)/.test(r)?'var(--m)':'var(--a)';
+const FAM={GK:'g',DL:'fl',WBL:'fl',DR:'fr',WBR:'fr',DC:'cd',DM:'cm',MC:'cm',ML:'wl',AML:'wl',MR:'wr',AMR:'wr',AMC:'at',ST:'at'};
+const NEAR={DC:['DM'],DM:['DC','MC'],MC:['DM','AMC'],AMC:['MC','ST'],ST:['AMC'],DL:['WBL'],WBL:['DL','ML'],ML:['WBL','AML'],AML:['ML','ST'],DR:['WBR'],WBR:['DR','MR'],MR:['WBR','AMR'],AMR:['MR','ST']};
+const ROWY={GK:90,D:75,WB:64,DM:59,M:45,AM:28,ST:12};
+const TI=[['ment','Mentalità',['Molto difensiva','Difensiva','Cauta','Equilibrata','Positiva','Offensiva','Molto offensiva'],3],['press','Pressing',['Basso','Medio','Alto'],1],['line','Linea difensiva',['Bassa','Media','Alta'],1],['width','Ampiezza',['Stretta','Normale','Ampia'],1],['pass','Passaggi',['Corti','Misti','Lunghi'],1],['tempo','Ritmo',['Basso','Normale','Alto'],1]];
+const F=[
+['4-4-2','DL DC DC DR ML MC MC MR ST ST'],['4-4-2 rombo','DL DC DC DR DM MC MC AMC ST ST'],['4-3-3','DL DC DC DR DM MC MC AML AMR ST'],['4-3-3 piatto','DL DC DC DR MC MC MC AML AMR ST'],['4-2-3-1','DL DC DC DR MC MC AML AMC AMR ST'],['4-2-3-1 DM','DL DC DC DR DM DM AML AMC AMR ST'],['4-1-4-1','DL DC DC DR DM ML MC MC MR ST'],['4-5-1','DL DC DC DR ML MC MC MC MR ST'],['4-4-1-1','DL DC DC DR ML MC MC MR AMC ST'],['4-3-1-2','DL DC DC DR MC MC MC AMC ST ST'],['4-3-2-1','DL DC DC DR MC MC MC AMC AMC ST'],['4-2-4','DL DC DC DR MC MC AML AMR ST ST'],['3-5-2','DC DC DC WBL DM MC MC WBR ST ST'],['3-4-3','DC DC DC ML MC MC MR AML AMR ST'],['3-4-1-2','DC DC DC WBL MC MC WBR AMC ST ST'],['3-4-2-1','DC DC DC WBL MC MC WBR AMC AMC ST'],['5-3-2','DL DC DC DC DR MC MC MC ST ST'],['5-4-1','DL DC DC DC DR ML MC MC MR ST'],['5-2-3','DC DC DC WBL WBR MC MC AML AMR ST'],['5-2-1-2','DC DC DC WBL WBR MC MC AMC ST ST']
+].map(([n,s])=>({n,s:layout(s.split(' '))}));
+function rowOf(r){return r==='GK'?'GK':r==='DM'?'DM':r==='ST'?'ST':r.startsWith('WB')?'WB':r.startsWith('AM')?'AM':r[0]}
+function layout(rs){
+  rs=['GK',...rs];const out=rs.map(r=>({r,x:50,y:ROWY[rowOf(r)]}));const rows={};
+  out.forEach(o=>(rows[rowOf(o.r)]??=[]).push(o));
+  Object.values(rows).forEach(list=>{const c=list.filter(o=>o.r==='GK'||!/[LR]$/.test(o.r));const w=c.length>=3?21:26;
+    c.forEach((o,i)=>o.x=50+(i-(c.length-1)/2)*w);
+    list.forEach(o=>{if(o.r!=='GK'&&/L$/.test(o.r))o.x=11;if(o.r!=='GK'&&/R$/.test(o.r))o.x=89})});
+  return out;
+}
+function zone(x,y){const s=x<25?'L':x>75?'R':'C';
+  if(y>=68)return s==='C'?'DC':'D'+s;
+  if(y>=54)return s==='C'?'DM':'WB'+s;
+  if(y>=38)return 'M'+s;
+  if(y>=20)return 'AM'+s;
+  return s==='C'?'ST':'AM'+s}
+
+const SAMPLE=[
+[1,'Alex Meret',29,['GK']],[12,'Claudio Pugliese',18,['GK']],[14,'Nikita Contini',30,['GK']],[32,'Vanja Milinković-Savić',29,['GK']],[41,'David Spinelli',18,['GK']],
+[2,'Costantino Favasuli',22,['DR','WBR','MR']],[4,'Alessandro Buongiorno',27,['DC','DL']],[5,'Benoît Badiashile',25,['DC','DL']],[13,'Amir Rrahmani',32,['DC']],[16,'Rafa Marín',24,['DC']],[17,'Mathías Olivera',29,['DL','WBL','DC']],[22,'Giovanni Di Lorenzo',33,['DR','WBR','DC']],[31,'Sam Beukema',28,['DC','DR']],[35,'Luca Marianucci',22,['DC']],[37,'Leonardo Spinazzola',33,['DL','WBL','ML']],
+[6,'Billy Gilmour',25,['DM','MC']],[8,'Scott McTominay',29,['MC','AMC','DM']],[11,'Kevin De Bruyne',35,['MC','AMC','AMR']],[26,'Antonio Vergara',23,['AMC','MC','AMR']],[68,'Stanislav Lobotka',32,['DM','MC']],[99,'André-Frank Zambo Anguissa',31,['MC','DM']],
+[7,'David Neres',29,['AMR','AML']],[19,'Rasmus Højlund',23,['ST']],[20,'Lorenzo Lucca',26,['ST']],[21,'Matteo Politano',33,['AMR','MR','WBR']],[23,'Giovane',23,['ST','AMR']],[27,'Alisson Santos',24,['AML','AMR']],[70,'Noa Lang',27,['AML','AMR']]];
+
+const KEY='fmtac.v3';
+const $=id=>document.getElementById(id);
+function slug(s){return String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||('p'+Math.random().toString(36).slice(2,7))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const NAP=()=>SAMPLE.map(([num,n,age,r])=>({id:slug(n),name:n,num,age,roles:r}));
+
+function newT(name,f,lu){const ti={};TI.forEach(([k,,o,d])=>ti[k]=o[d]);return{id:uid(),name,f,lu:lu||{},pos:{},arrows:[],ti,note:''}}
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let ref=null,ready=false,tmr=null;
+const status=(t,c)=>{const e=$('sv');if(e){e.textContent=t;e.style.color=c||'var(--mute)'}};
+function save(){S.at=Date.now();local();cloud()}
+function cloud(){if(!ref||!ready){status('Salvato su questo dispositivo');return}clearTimeout(tmr);status('Salvataggio…');
+  tmr=setTimeout(async()=>{try{await ref.set({s:JSON.stringify(S),at:S.at});status('✓ Salvato nel tuo account','var(--ok)')}catch(e){status('Salvato solo su questo dispositivo','var(--mid)')}},700)}
+async function connect(){
+  const to=setTimeout(()=>{if(!ready)status('Salvato solo su questo dispositivo','var(--mid)')},10000);
+  try{
+    if(!window.claude||!window.claude.use)throw 0;
+    const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    if(!db||!user)throw 0;const id=await user.id();if(!id)throw 0;
+    const r=db.doc('data/users/'+id+'/app');const snap=await r.get();clearTimeout(to);ref=r;
+    const d=snap.exists?snap.data():null;
+    if(d&&d.s&&(d.at||0)>=(S.at||0)){try{S=JSON.parse(d.s);local();sel=null;render()}catch(e){}ready=true;status('✓ Salvato nel tuo account','var(--ok)')}
+    else{ready=true;if((S.at||0)>0&&!(snap.metadata&&snap.metadata.fromCache&&!d))cloud();else status('✓ Salvato nel tuo account','var(--ok)')}
+  }catch(e){clearTimeout(to);status('Salvato solo su questo dispositivo','var(--mid)')}
+}
+let sel=null,mode='move';
+
+const P=id=>S.players.find(p=>p.id===id);
+const T=()=>S.tactics[S.t]||S.tactics[0];
+const ord=p=>{const i=ROLES.indexOf(p.roles[0]);return i<0?99:i};
+const sorted=list=>[...list].sort((a,b)=>ord(a)-ord(b)||(a.num??999)-(b.num??999)||a.name.localeCompare(b.name));
+const GRP=p=>{const r=p.roles[0];return!r?'Senza ruolo':r==='GK'?'Portieri':/^(D[LCR]|WB)/.test(r)?'Difensori':/^(DM|M)/.test(r)?'Centrocampisti':'Attaccanti'};
+const chips=rs=>rs.map((r,i)=>`<span class="chip ${i?'':'main'}" style="--c:${COL(r)}" title="${IT[r]||r}">${r}</span>`).join('');
+const short=n=>{const p=n.trim().split(/\s+/);return p.length>1?p[p.length-1]:n};
+const fit=(p,r)=>p.roles.includes(r)?'ok':p.roles.some(x=>FAM[x]===FAM[r]||(NEAR[r]||[]).includes(x))?'mid':'bad';
+const PTS={ok:3,mid:1,bad:0};
+const stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
+function spos(t,i){const p=t.pos[i];const d=F[t.f].s[i];return p?{x:p[0],y:p[1]}:{x:d.x,y:d.y}}
+function srole(t,i){if(i===0)return'GK';const p=spos(t,i);return t.pos[i]?zone(p.x,p.y):F[t.f].s[i].r}
+
+function autofill(t,pool){
+  pool=(pool||S.players).filter(p=>!p.out);
+  const n=F[t.f].s.length,lu={},used=new Set();
+  ['ok','mid','bad'].forEach(lv=>{
+    const open=[...Array(n).keys()].filter(i=>lu[i]==null);
+    const cand=i=>pool.filter(p=>!used.has(p.id)&&fit(p,srole(t,i))===lv&&!(lv==='bad'&&(p.roles[0]==='GK')!==(i===0)));
+    open.sort((a,b)=>cand(a).length-cand(b).length).forEach(i=>{
+      const c=cand(i).sort((a,b)=>(b.r||3)-(a.r||3)||(srole(t,i)===a.roles[0]?-1:0)-(srole(t,i)===b.roles[0]?-1:0)||a.roles.length-b.roles.length||ord(a)-ord(b))[0];
+      if(c){lu[i]=c.id;used.add(c.id)}});
+  });
+  t.lu=lu;
+}
+function stats(t){
+  const n=F[t.f].s.length;let pts=0,ok=0,ages=[],rs=[];
+  for(let i=0;i<n;i++){const p=P(t.lu[i]);if(!p)continue;const k=fit(p,srole(t,i));pts+=PTS[k];if(k==='ok')ok++;if(p.age)ages.push(+p.age);if(p.r)rs.push(p.r)}
+  const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length):null;
+  return{score:Math.round(pts/(n*3)*100),ok,n,filled:Object.keys(t.lu).filter(k=>P(t.lu[k])).length,age:avg(ages),rat:avg(rs)};
+}
+
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.players)){
+  let old;try{old=JSON.parse(localStorage.getItem('fmtac.v1'))}catch(e){}
+  const players=old&&Array.isArray(old.players)&&!old.sample?old.players:NAP();
+  S={players,tactics:[],t:0,cmp:[],at:0};
+  if(old&&old.lu&&!old.sample)Object.entries(old.lu).forEach(([k,l])=>{if(F[k]&&Object.keys(l).length)S.tactics.push(newT(F[k].n,+k,l))});
+  if(!S.tactics.length){[['Titolari',2],['Alternativa',4],['Difesa a tre',12]].forEach(([n,f])=>{const t=newT(n,f);autofill(t);S.tactics.push(t)})}
+  S.cmp=S.tactics.slice(0,3).map(t=>t.id);
+}
+
+/* ---------- OVERLAY ---------- */
+function open(html){$('sh').innerHTML=html;$('ov').hidden=false}
+function close(){$('ov').hidden=true}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+/* ---------- ROSA ---------- */
+function renderRosa(){
+  const q=$('q').value.trim().toLowerCase();
+  const av=S.players.filter(p=>!p.out);
+  $('cov').innerHTML=ROLES.map(r=>{const c=av.filter(p=>p.roles.includes(r)).length;return`<div style="--k:${c===0?'var(--bad)':c===1?'var(--mid)':'var(--ok)'}" title="${IT[r]}"><b>${c}</b><span>${r}</span></div>`}).join('');
+  $('sample').textContent=`${S.players.length} giocatori, ordinati per ruolo principale (il primo, evidenziato). Ruoli e stelle sono modificabili toccando un giocatore.`;
+  const list=sorted(S.players.filter(p=>!q||p.name.toLowerCase().includes(q)||p.roles.some(r=>r.toLowerCase()===q)));
+  let html='',g='';
+  list.forEach(p=>{const gg=GRP(p);if(gg!==g){if(g)html+='</div>';html+=`<h3 class="grp">${gg}</h3><div class="plist">`;g=gg}
+    html+=`<button class="prow ${p.out?'out':''}" data-id="${esc(p.id)}"><span class="n">${esc(p.num??'')}</span><span><b>${esc(p.name)}</b>${p.age?` <span class="small">· ${esc(p.age)} anni</span>`:''} ${p.out?'<span class="tagout">Non disponibile</span>':''}<span class="roles">${chips(p.roles)||'<span class="small">Nessun ruolo</span>'}</span></span><span class="stars">${stars(p.r)}</span></button>`});
+  $('plist').innerHTML=list.length?html+'</div>':'<p class="small">Nessun giocatore trovato.</p>';
+}
+$('q').addEventListener('input',renderRosa);
+$('plist').addEventListener('click',e=>{const b=e.target.closest('.prow');if(b)editPlayer(P(b.dataset.id))});
+$('add').addEventListener('click',()=>editPlayer(null));
+$('imp').addEventListener('click',importSheet);
+$('bk').addEventListener('click',()=>{const code=JSON.stringify(S);
+  open(`<h2>Backup</h2><p class="small" style="margin-top:0">Copia questo codice e tienilo da parte (note, WhatsApp…). Incollandolo qui su un altro telefono o browser ritrovi rosa e tattiche.</p>
+  <textarea id="bc" rows="4" readonly>${esc(code)}</textarea><div class="acts"><button class="btn pri" id="bcp">Copia codice</button></div>
+  <p class="small">Ripristina da un codice:</p><textarea id="br" rows="3" placeholder="Incolla qui il codice di backup"></textarea><div class="msg" id="bm"></div>
+  <div class="acts"><button class="btn" id="bx">Chiudi</button><button class="btn pri" id="brs">Ripristina</button></div>`);
+  $('bx').onclick=close;
+  $('bcp').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('bcp').textContent='Copiato'}catch(e){$('bc').select();$('bcp').textContent='Selezionato: copialo'}};
+  $('brs').onclick=()=>{try{const o=JSON.parse($('br').value.trim());if(!Array.isArray(o.players)||!Array.isArray(o.tactics))throw 0;S=o;S.t=0;save();close();render()}catch(e){$('bm').style.color='var(--bad)';$('bm').textContent='Codice non valido.'}};
+});
+
+function editPlayer(p){
+  let roles=p?[...p.roles]:[],r=p?.r||0;
+  const draw=()=>{$('rg').innerHTML=ROLES.map(x=>`<button data-r="${x}" style="--c:${COL(x)}" class="${roles.includes(x)?'on':''} ${roles[0]===x?'pm':''}" title="${IT[x]}">${x}</button>`).join('');
+    $('sr').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i<=r?'on':''}" aria-label="${i} stelle">★</button>`).join('')};
+  open(`<h2>${p?'Modifica giocatore':'Nuovo giocatore'}</h2>
+  <input id="pn" placeholder="Nome e cognome" value="${p?esc(p.name):''}" aria-label="Nome">
+  <div class="row2"><label>Numero<input id="pnum" inputmode="numeric" value="${esc(p?.num??'')}"></label><label>Età<input id="page" inputmode="numeric" value="${esc(p?.age??'')}"></label></div>
+  <div class="rg" id="rg"></div>
+  <p class="small" style="margin:0">Il primo ruolo che tocchi è il principale (bordo bianco): decide l'ordine in rosa.</p>
+  <p class="small" style="margin:10px 0 0">Valutazione (serve allo schieramento automatico)</p><div class="sr" id="sr"></div>
+  <label class="tg"><input type="checkbox" id="pout" ${p?.out?'checked':''}> Non disponibile (infortunato o squalificato)</label>
+  <div class="acts">${p?'<button class="btn del" id="pd">Elimina</button>':''}<button class="btn" id="pc">Annulla</button><button class="btn pri" id="ps">Salva</button></div>`);
+  draw();
+  $('rg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.r;roles=roles.includes(x)?roles.filter(y=>y!==x):[...roles,x];draw()});
+  $('sr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;r=+b.dataset.s===r?0:+b.dataset.s;draw()});
+  $('pc').onclick=close;
+  if(p)$('pd').onclick=()=>{S.players=S.players.filter(x=>x!==p);S.tactics.forEach(t=>{for(const k in t.lu)if(t.lu[k]===p.id)delete t.lu[k]});done()};
+  $('ps').onclick=()=>{const n=$('pn').value.trim();if(!n){$('pn').focus();return}
+    const num=$('pnum').value.trim(),age=$('page').value.trim();
+    const d={name:n,roles,r:r||undefined,num:num===''?null:+num||num,age:age===''?null:+age||age,out:$('pout').checked};
+    if(p)Object.assign(p,d);else{let id=slug(n);while(P(id))id+='-2';S.players.push({id,...d})}
+    done()};
+}
+function done(){save();close();render()}
+
+/* ---------- IMPORT ---------- */
+function importSheet(){
+  open(`<h2>Importa la tua rosa</h2>
+  <ol class="how"><li>In FM apri la schermata della rosa con le colonne <b>Nome</b> e <b>Posizione</b> (se vuoi anche Età e Numero).</li><li>Premi <b>Ctrl+P</b> e scegli <b>Pagina web</b> o <b>File di testo</b>.</li><li>Carica qui il file. Va bene anche un CSV.</li></ol>
+  <input type="file" id="ff" accept=".html,.htm,.rtf,.txt,.csv,text/*">
+  <p class="small">Oppure incolla il contenuto del file:</p>
+  <textarea id="ft" rows="5" placeholder="| Nome | Posizione |..."></textarea>
+  <div class="msg" id="fm"></div>
+  <div class="acts"><button class="btn" id="fc">Annulla</button><button class="btn pri" id="fg">Importa</button></div>`);
+  $('fc').onclick=close;
+  $('ff').onchange=async e=>{const f=e.target.files[0];if(f){$('ft').value=await f.text();$('fm').textContent=`File caricato: ${f.name}`}};
+  $('fg').onclick=()=>{
+    try{const list=parseFile($('ft').value);if(!list.length)throw new Error('Non ho trovato giocatori.');
+      list.forEach(p=>{const o=P(p.id);if(o){p.r=o.r;p.out=o.out}});
+      S.players=list;const ids=new Set(list.map(p=>p.id));
+      S.tactics.forEach(t=>{for(const k in t.lu)if(!ids.has(t.lu[k]))delete t.lu[k]});
+      save();render();
+      $('fm').style.color='var(--ok)';$('fm').textContent=`Importati ${list.length} giocatori. Le tattiche salvate restano, con i giocatori ancora in rosa.`;
+      $('fg').textContent='Fatto';$('fg').onclick=close;
+    }catch(err){$('fm').style.color='var(--bad)';$('fm').textContent=err.message}
+  };
+}
+function parseFile(t){
+  t=t.trim();if(!t)throw new Error('Carica un file o incolla il testo.');
+  let rows;
+  if(/<table/i.test(t)){const d=new DOMParser().parseFromString(t,'text/html');rows=[...d.querySelectorAll('tr')].map(tr=>[...tr.cells].map(c=>c.textContent.trim()))}
+  else if(t.includes('|')){rows=t.split(/\r?\n/).filter(l=>l.includes('|')&&!/^[\s|\-+]+$/.test(l)).map(l=>l.split('|').map(c=>c.trim())).map(r=>{if(r[0]==='')r.shift();if(r[r.length-1]==='')r.pop();return r})}
+  else{const first=t.split(/\r?\n/)[0];const dl=[';','\t',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];rows=csv(t,dl)}
+  const NAME=/^(name|nome|giocatore|player|nominativo|full name)$/i,POS=/^(position|positions|posizione|posizioni|pos\.?|ruolo|ruoli|best pos.*)$/i,AGE=/^(age|età|eta)$/i,NUM=/^(no\.?|n\.?|num|numero|#|squad number|n°)$/i;
+  const hi=rows.findIndex(r=>r.some(c=>NAME.test(c))&&r.some(c=>POS.test(c)));
+  if(hi<0)throw new Error('Mi servono le colonne "Nome" e "Posizione" (o "Name" e "Position"). Aggiungile alla vista in FM e riesporta.');
+  const h=rows[hi],ix=re=>h.findIndex(c=>re.test(c)),ni=ix(NAME),pi=ix(POS),ai=ix(AGE),nu=ix(NUM);const seen=new Set();
+  return rows.slice(hi+1).filter(r=>r[ni]&&!NAME.test(r[ni])).map(r=>{const name=r[ni].replace(/\s+/g,' ').trim();let id=slug(name);while(seen.has(id))id+='-2';seen.add(id);
+    return{id,name,roles:parsePos(r[pi]||''),age:ai>=0&&parseInt(r[ai])||null,num:nu>=0&&parseInt(r[nu])||null}});
+}
+function csv(t,dl){const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===dl){row.push(f.trim());f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f.trim());out.push(row);row=[];f=''}
+    else f+=c}
+  row.push(f.trim());out.push(row);return out}
+const GROUP={GK:'GK',POR:'GK',PO:'GK',P:'GK',SW:'D',D:'D',WB:'WB',E:'WB',TD:'WB',DM:'DM',CDC:'DM',MED:'DM',M:'M',C:'M',CC:'M',AM:'AM',T:'AM',TQ:'AM',ST:'ST',F:'ST',FC:'ST',A:'ST',ATT:'ST'};
+function parsePos(s){
+  s=s.toUpperCase().replace(/\s+/g,' ').trim();const out=new Set();
+  s.split(/[,;](?![^(]*\))/).forEach(part=>{part=part.trim();if(!part)return;
+    if(ROLES.includes(part)){out.add(part);return}
+    const m=part.match(/^([A-Z\/ ]+?)\s*(?:\(([A-Z]+)\))?$/);if(!m)return;
+    const sides=[...(m[2]||'')].map(c=>c==='R'||c==='D'?'R':c==='L'||c==='S'?'L':'C');
+    m[1].split('/').map(g=>g.trim()).forEach(g=>{
+      if(ROLES.includes(g)&&!sides.length){out.add(g);return}
+      const k=GROUP[g];if(!k)return;
+      if(k==='GK'||k==='DM'||k==='ST'){out.add(k);return}
+      (sides.length?sides:['C']).forEach(x=>{if(k==='WB'){if(x!=='C')out.add('WB'+x)}else out.add(k+x)})});
+  });
+  return[...out];
+}
+
+/* ---------- TATTICA ---------- */
+function arrowsSVG(t,sw){
+  return `<defs><marker id="ah${String(sw).replace('.','_')}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffd23f"/></marker></defs>`+
+  t.arrows.map(a=>`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#ffd23f" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}" marker-end="url(#ah${String(sw).replace('.','_')})" vector-effect="non-scaling-stroke"/>`).join('');
+}
+function renderTac(){
+  const t=T();if(!t)return;
+  $('tbar').innerHTML=S.tactics.map((x,i)=>`<button data-i="${i}" class="${i===S.t?'on':''}">${esc(x.name)} · ${F[x.f].n}</button>`).join('')+`<button id="newt">+ Nuova tattica</button>`;
+  const moved=Object.keys(t.pos).length;
+  $('tname').innerHTML=`${esc(t.name)} <small>${F[t.f].n}${moved?' (personalizzato)':''}</small>`;
+  $('fl').innerHTML=F.map((x,i)=>`<button data-i="${i}" class="${i===t.f?'on':''}">${x.n}</button>`).join('');
+  $('ti').innerHTML=TI.map(([k,l,o])=>`<label>${l}<select data-k="${k}">${o.map(v=>`<option ${t.ti[k]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')+`<textarea id="note" placeholder="Note sulla tattica (es. pressing alto sul loro regista)">${esc(t.note)}</textarea>`;
+  const used=new Set(Object.values(t.lu));
+  let g='',h='';
+  sorted(S.players).forEach(p=>{const gg=GRP(p);if(gg!==g){h+=`<h3>${gg}</h3>`;g=gg}
+    h+=`<button draggable="true" data-id="${esc(p.id)}" class="${sel===p.id?'sel':''} ${used.has(p.id)?'in':''}"><span class="n">${esc(p.num??'')}</span><span><b style="font-weight:600">${esc(p.name)}</b> ${p.out?'<span class="tagout">Out</span>':''}<span class="roles">${chips(p.roles)}</span></span><span class="tag">${used.has(p.id)?'In campo':''}</span></button>`});
+  $('tp').innerHTML=h;
+  drawPitch();
+  const s=stats(t);
+  $('sum').innerHTML=`<div><span class="small">Adattamento</span><b>${s.score}%</b></div><div><span class="small">Nel loro ruolo</span><b>${s.ok}/${s.n}</b></div><div><span class="small">Età media</span><b>${s.age?s.age.toFixed(1):'—'}</b></div>`;
+  const bench=sorted(S.players.filter(p=>!used.has(p.id)));
+  $('bench').innerHTML=`<h3>Fuori dal campo (${bench.length})</h3><p>${bench.map(p=>esc(short(p.name))+(p.out?' (out)':'')).join(', ')||'Nessuno'}</p>`;
+  $('pitch').classList.toggle('draw',mode==='draw');
+  $('m-move').classList.toggle('on',mode==='move');$('m-draw').classList.toggle('on',mode==='draw');
+}
+function drawPitch(){
+  const t=T(),sp=sel&&P(sel);
+  $('slots').innerHTML=F[t.f].s.map((o,i)=>{const p=P(t.lu[i]),r=srole(t,i),k=p?fit(p,r):'',pos=spos(t,i),hint=sp&&!p&&sp.roles.includes(r);
+    return`<button class="slot ${p?'f '+k:''} ${p&&p.out?'x':''} ${hint?'hint':''}" data-i="${i}" style="left:${pos.x}%;top:${pos.y}%" title="${IT[r]}${p?' · '+esc(p.name):''}"><span class="dot">${r}</span>${p?`<span class="nm">${esc(short(p.name))}</span>`:''}</button>`}).join('');
+  $('arr').innerHTML=arrowsSVG(t,2.5);
+}
+$('tbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='newt'){const t=newT('Tattica '+(S.tactics.length+1),T()?T().f:0);autofill(t);S.tactics.push(t);S.t=S.tactics.length-1}else S.t=+b.dataset.i;
+  sel=null;save();renderTac()});
+$('fl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=T();const was=Object.values(t.lu).map(P).filter(Boolean);
+  t.f=+b.dataset.i;t.pos={};autofill(t,was.length?was:null);save();renderTac()});
+$('ti').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){T().ti[k]=e.target.value;save()}});
+$('ti').addEventListener('input',e=>{if(e.target.id==='note'){T().note=e.target.value;save()}});
+$('tp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=sel===b.dataset.id?null:b.dataset.id;renderTac();
+  if(sel&&matchMedia('(max-width:820px)').matches)$('pitch').scrollIntoView({behavior:'smooth',block:'center'})});
+$('tp').addEventListener('dragstart',e=>{const b=e.target.closest('button');if(b)e.dataTransfer.setData('text/plain',b.dataset.id)});
+$('slots').addEventListener('dragover',e=>{if(e.target.closest('.slot'))e.preventDefault()});
+$('slots').addEventListener('drop',e=>{const b=e.target.closest('.slot');if(!b)return;e.preventDefault();place(e.dataTransfer.getData('text/plain'),+b.dataset.i);sel=null;renderTac()});
+
+// drag slots
+let dr=null;
+const pct=e=>{const r=$('pitch').getBoundingClientRect();return[Math.min(97,Math.max(3,(e.clientX-r.left)/r.width*100)),Math.min(97,Math.max(3,(e.clientY-r.top)/r.height*100))]};
+$('slots').addEventListener('pointerdown',e=>{const b=e.target.closest('.slot');if(!b||mode!=='move'||e.button>0)return;dr={b,i:+b.dataset.i,x:e.clientX,y:e.clientY,m:false};b.setPointerCapture(e.pointerId)});
+$('slots').addEventListener('pointermove',e=>{if(!dr)return;if(!dr.m&&Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<7)return;dr.m=true;dr.b.classList.add('drag');
+  const[x,y]=pct(e);dr.b.style.left=x+'%';dr.b.style.top=y+'%';if(dr.i)dr.b.querySelector('.dot').textContent=zone(x,y);dr.p=[Math.round(x*10)/10,Math.round(y*10)/10]});
+$('slots').addEventListener('pointerup',e=>{if(!dr)return;const d=dr;dr=null;
+  if(d.m){T().pos[d.i]=d.p;save();renderTac()}else slotTap(d.i)});
+$('slots').addEventListener('pointercancel',()=>{dr=null;drawPitch()});
+$('slots').addEventListener('click',e=>{const b=e.target.closest('.slot');if(b&&e.detail===0)slotTap(+b.dataset.i)});
+function slotTap(i){if(sel){place(sel,i);sel=null;renderTac()}else pick(i)}
+
+// arrows
+let ar=null;
+$('pitch').addEventListener('pointerdown',e=>{if(mode!=='draw')return;const[x,y]=pct(e);ar={x,y};$('pitch').setPointerCapture(e.pointerId)});
+$('pitch').addEventListener('pointermove',e=>{if(!ar)return;const[x,y]=pct(e);const t=T();
+  $('arr').innerHTML=arrowsSVG({arrows:[...t.arrows,[ar.x,ar.y,x,y]]},2.5);ar.e=[x,y]});
+$('pitch').addEventListener('pointerup',()=>{if(!ar)return;const a=ar;ar=null;if(a.e&&Math.hypot(a.e[0]-a.x,a.e[1]-a.y)>4){T().arrows.push([a.x,a.y,a.e[0],a.e[1]].map(v=>Math.round(v*10)/10));save()}drawPitch()});
+$('m-move').onclick=()=>{mode='move';renderTac()};
+$('m-draw').onclick=()=>{mode='draw';sel=null;renderTac()};
+$('undoA').onclick=()=>{T().arrows.pop();save();drawPitch()};
+$('auto').onclick=()=>{autofill(T());save();renderTac()};
+$('resetP').onclick=()=>{T().pos={};T().arrows=[];save();renderTac()};
+$('clr').onclick=()=>{T().lu={};save();renderTac()};
+$('ren').onclick=()=>{const t=T();open(`<h2>Rinomina tattica</h2><input id="tn" value="${esc(t.name)}" aria-label="Nome tattica"><div class="acts"><button class="btn" id="tc">Annulla</button><button class="btn pri" id="ts">Salva</button></div>`);
+  $('tc').onclick=close;$('ts').onclick=()=>{t.name=$('tn').value.trim()||t.name;done()}};
+$('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(T()));c.id=uid();c.name+=' (copia)';S.tactics.splice(S.t+1,0,c);S.t++;save();renderTac()};
+$('del').onclick=()=>{if(S.tactics.length<2){open(`<h2>Serve almeno una tattica</h2><p>Crea un'altra tattica prima di eliminare questa.</p><div class="acts"><button class="btn pri" id="tc">Ok</button></div>`);$('tc').onclick=close;return}
+  const t=T();open(`<h2>Eliminare "${esc(t.name)}"?</h2><div class="acts"><button class="btn" id="tc">Annulla</button><button class="btn pri" id="ts">Elimina</button></div>`);
+  $('tc').onclick=close;$('ts').onclick=()=>{S.tactics.splice(S.t,1);S.cmp=S.cmp.filter(id=>id!==t.id);S.t=Math.max(0,S.t-1);done()}};
+$('copy').onclick=async()=>{const t=T();const ss=F[t.f].s.map((o,i)=>({i,...spos(t,i)})).filter(s=>P(t.lu[s.i]));
+  const rows=[];ss.sort((a,b)=>b.y-a.y||a.x-b.x).forEach(s=>{const last=rows[rows.length-1];if(last&&Math.abs(last.y-s.y)<6)last.l.push(s);else rows.push({y:s.y,l:[s]})});
+  const txt=`${t.name} (${F[t.f].n}): `+rows.map(r=>r.l.sort((a,b)=>a.x-b.x).map(s=>short(P(t.lu[s.i]).name)).join(', ')).join(' - ')+`. Mentalità ${t.ti.ment.toLowerCase()}, pressing ${t.ti.press.toLowerCase()}.`;
+  let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  open(`<h2>${ok?'Formazione copiata':'Copia la formazione'}</h2><textarea rows="5" readonly>${esc(txt)}</textarea><div class="acts"><button class="btn pri" id="tc">Ok</button></div>`);$('tc').onclick=close};
+
+function place(id,i){const l=T().lu;if(!P(id))return;const from=Object.keys(l).find(k=>l[k]===id),prev=l[i];
+  if(from!==undefined){delete l[from];if(prev&&+from!==i)l[from]=prev}l[i]=id;save()}
+function pick(i){
+  const t=T(),r=srole(t,i),l=t.lu,cur=P(l[i]);
+  const list=[...S.players].sort((a,b)=>PTS[fit(b,r)]-PTS[fit(a,r)]||(!!a.out-!!b.out)||(b.r||0)-(a.r||0)||ord(a)-ord(b));
+  const inF=id=>Object.values(l).includes(id);
+  open(`<h2>${r} · ${IT[r]}</h2>
+  <div class="pk" id="pk">${list.map(p=>`<button data-id="${esc(p.id)}"><span class="lv" style="background:var(--${fit(p,r)})"></span><span class="n">${esc(p.num??'')}</span><span><b style="font-weight:600">${esc(p.name)}</b> ${p.out?'<span class="tagout">Non disponibile</span>':''}<span class="roles">${chips(p.roles)}</span></span><span class="small">${p===cur?'Qui':inF(p.id)?'In campo':''}</span></button>`).join('')}</div>
+  <div class="acts">${cur?'<button class="btn del" id="rm">Togli dal campo</button>':''}<button class="btn" id="kc">Chiudi</button></div>`);
+  $('pk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;place(b.dataset.id,i);close();renderTac()});
+  $('kc').onclick=close;
+  if(cur)$('rm').onclick=()=>{delete l[i];save();close();renderTac()};
+}
+
+/* ---------- CONFRONTA ---------- */
+const PL=`<svg viewBox="0 0 68 100" preserveAspectRatio="none" fill="none" stroke="#ffffff60" stroke-width=".5"><rect x="2" y="2" width="64" height="96"/><line x1="2" y1="50" x2="66" y2="50"/><circle cx="34" cy="50" r="7"/><rect x="16" y="2" width="36" height="15"/><rect x="16" y="83" width="36" height="15"/></svg>`;
+function mini(t){
+  return`<div class="mini">${PL}<svg viewBox="0 0 100 100" preserveAspectRatio="none">${arrowsSVG(t,1.5)}</svg>${F[t.f].s.map((o,i)=>{const p=P(t.lu[i]),r=srole(t,i),pos=spos(t,i);
+    return`<div class="ms ${p?fit(p,r):'e'}" style="left:${pos.x}%;top:${pos.y}%"><i>${p&&p.num!=null?esc(p.num):r}</i>${p?`<span>${esc(short(p.name))}</span>`:''}</div>`}).join('')}</div>`;
+}
+function statRows(t,s){return`<div class="st"><div><span>Adattamento</span><b>${s.score}%</b></div><div class="bar2"><i style="width:${s.score}%"></i></div><div><span>Nel loro ruolo</span><b>${s.ok}/${s.n}</b></div><div><span>Età media</span><b>${s.age?s.age.toFixed(1):'—'}</b></div>${t.ti?TI.map(([k,l])=>`<div><span>${l}</span><b>${esc(t.ti[k])}</b></div>`).join(''):''}</div>`}
+function renderCmp(){
+  S.cmp=S.cmp.filter(id=>S.tactics.some(t=>t.id===id));
+  $('pickc').innerHTML=S.tactics.map(t=>`<button data-id="${t.id}" class="${S.cmp.includes(t.id)?'on':''}">${esc(t.name)} · ${F[t.f].n}</button>`).join('');
+  const ts=S.cmp.map(id=>S.tactics.find(t=>t.id===id));
+  const sets=ts.map(t=>new Set(Object.values(t.lu).filter(P)));
+  $('cmp').innerHTML=ts.length?ts.map((t,j)=>{const s=stats(t);const only=[...sets[j]].filter(id=>sets.some((o,k)=>k!==j&&!o.has(id)));
+    return`<div class="card"><h3>${esc(t.name)} <small>${F[t.f].n}</small></h3><button data-open="${t.id}" style="padding:0;border:0;background:none" aria-label="Apri ${esc(t.name)}">${mini(t)}</button>${statRows(t,s)}${ts.length>1?`<p class="diff" style="margin:0">Solo qui: <b>${only.map(id=>esc(short(P(id).name))).join(', ')||'nessuno'}</b></p>`:''}${t.note?`<p class="diff" style="margin:0">${esc(t.note)}</p>`:''}</div>`}).join(''):'<p class="small">Seleziona almeno una tattica.</p>';
+  const all=F.map((f,i)=>{const t={f:i,pos:{},lu:{},arrows:[]};autofill(t);return{t,s:stats(t)}}).sort((a,b)=>b.s.score-a.s.score||(b.s.rat||0)-(a.s.rat||0));
+  $('rank').innerHTML=all.map((x,k)=>`<div class="card"><h3>${k+1}. ${F[x.t.f].n}</h3>${mini(x.t)}${statRows(x.t,x.s)}<button class="btn" data-mk="${x.t.f}">Crea tattica</button></div>`).join('');
+}
+$('pickc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+  S.cmp=S.cmp.includes(id)?S.cmp.filter(x=>x!==id):[...S.cmp,id].slice(-4);save();renderCmp()});
+$('cmp').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;S.t=S.tactics.findIndex(t=>t.id===b.dataset.open);save();location.hash='tattica'});
+$('rank').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;const f=+b.dataset.mk;const t=newT(F[f].n,f);autofill(t);S.tactics.push(t);S.t=S.tactics.length-1;S.cmp=[...S.cmp,t.id].slice(-4);save();location.hash='tattica'});
+
+/* ---------- ROUTING ---------- */
+function render(){const v=['tattica','confronta'].includes(location.hash.slice(1))?location.hash.slice(1):'rosa';
+  ['rosa','tattica','confronta'].forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).classList.toggle('on',x===v)});
+  v==='rosa'?renderRosa():v==='tattica'?renderTac():renderCmp()}
+addEventListener('hashchange',()=>{sel=null;render();scrollTo(0,0)});
+local();render();connect();
+}
+</script>
+</body>
+</html>
